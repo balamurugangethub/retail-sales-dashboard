@@ -62,18 +62,6 @@
     <div class="btn-row"><a class="btn" href="/" id="back">Back to the app</a></div>
   </article>
 </main>
-<script>
-fetch("/api/auth/me").then((r) => r.json()).then((me) => {
-  if (me.contact) {
-    const line = document.getElementById("contact-line");
-    line.textContent = "Questions or requests: ";
-    const a = document.createElement("a");
-    a.href = "mailto:" + me.contact; a.textContent = me.contact; line.append(a, ".");
-  }
-  if (me.consent_required && !me.consent) {
-    const b = document.getElementById("back"); b.href = "/welcome"; b.textContent = "Back to accept or decline";
-  }
-}).catch(() => {});
-</script>
+<script src="/static/privacy.js"></script>
 </body>
 </html>

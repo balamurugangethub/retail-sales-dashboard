@@ -26,6 +26,10 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 # Requests that never change stored data, so the public read-only demo still allows them
 READ_ONLY_ALLOWED = {"/api/assistant", "/api/import/preview", "/api/consent", "/api/auth/logout", "/api/sql/run"}
 
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+       "font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; "
+       "frame-ancestors 'none'")
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sales (
     id INTEGER PRIMARY KEY,
@@ -81,6 +85,17 @@ def create_app(db_path=None, seed_if_missing=True, read_only=None, assistant=Non
         seed_database(app.config["DB_PATH"])
     else:
         con = sqlite3.connect(app.config["DB_PATH"]); con.executescript(SCHEMA); con.close()
+
+    @app.after_request
+    def security_headers(resp):
+        """Browser-side protections: only this site's own scripts run, the app can't be framed by
+        another site (clickjacking), and files are never guessed as another type."""
+        resp.headers.setdefault("Content-Security-Policy", CSP)
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("X-Frame-Options", "DENY")
+        resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        return resp
 
     @app.route("/api/status")
     def status():

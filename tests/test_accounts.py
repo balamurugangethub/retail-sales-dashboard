@@ -93,10 +93,10 @@ def test_login_logout_and_lockout(make_client):
 def test_delete_account_removes_everything(make_client, tmp_path):
     c = accept(make_client())
     register(c)
-    assert os.path.exists(tmp_path / "userdata" / "shop_1.db")
+    (shop,) = (tmp_path / "userdata").glob("shop_*.db")
     assert c.post("/api/account/delete", json={"password": "nope"}).status_code == 401
     assert c.post("/api/account/delete", json={"password": "correct horse"}).status_code == 200
-    assert not os.path.exists(tmp_path / "userdata" / "shop_1.db")
+    assert not os.path.exists(shop)
     assert c.get("/api/meta").status_code == 401
     assert c.post("/api/auth/login", json={"email": "owner@shop.com", "password": "correct horse"}).status_code == 401
 

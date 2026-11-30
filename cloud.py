@@ -83,6 +83,11 @@ class Sync:
         """Make the local file match the stored copy. Returns False when nothing is stored yet."""
         remote = self.store.version(name)
         if remote is None:
+            if name in self.known:              # deleted by another server (account deleted): drop our old copy
+                self.known.pop(name)
+                for suffix in ("", "-wal", "-shm", "-journal"):
+                    if os.path.exists(path + suffix):
+                        os.remove(path + suffix)
             return False
         if os.path.exists(path) and self.known.get(name, (None,))[0] == remote:
             return True

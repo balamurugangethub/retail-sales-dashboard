@@ -9,6 +9,7 @@ Nothing here touches the database.
 import csv
 import io
 import re
+import zipfile
 from collections import Counter
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -81,11 +82,27 @@ def read_table(filename, data):
     return _split_header(rows)
 
 
+MAX_UNPACKED_BYTES = 60 * 1024 * 1024
+
+
+def check_unpacked_size(data):
+    """An .xlsx is a zip file. A tiny one can unpack to gigabytes (a "zip bomb") and use up the server's
+    memory, so the sizes it declares are checked before anything is unpacked."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            total = sum(i.file_size for i in z.infolist())
+    except (zipfile.BadZipFile, ValueError) as e:
+        raise CleaningError("Could not open the Excel file: it is not a valid .xlsx file.") from e
+    if total > MAX_UNPACKED_BYTES:
+        raise CleaningError("This Excel file unpacks to more than 60 MB, which is too large. Save it as CSV instead.")
+
+
 def _read_excel(data):
     try:
         import openpyxl  # pylint: disable=import-outside-toplevel
     except ImportError as e:
         raise CleaningError("Excel support needs the openpyxl package; save the sheet as CSV instead.") from e
+    check_unpacked_size(data)
     try:
         wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
     except Exception as e:  # openpyxl raises many types for corrupt files
