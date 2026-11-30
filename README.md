@@ -334,6 +334,12 @@ builder query and saved dashboards work, the consent gate and sign-in work, acco
 other's data, and the assistant behaves with and without an AI model
 (a fake AI client is used, so no key is needed).
 
+## Security and load testing
+
+[docs/SECURITY-REVIEW.md](docs/SECURITY-REVIEW.md) has a whole-codebase security review, a penetration test
+(41 attacks: sign-in bypass, SQL injection, SSRF, zip bombs and more, kept as `tests/test_security.py`) and a
+load test with `loadtest/load.py`, plus an honest look at what it would take to serve 30,000 people at once.
+
 ## Files
 
 ```

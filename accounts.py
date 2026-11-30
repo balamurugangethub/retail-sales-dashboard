@@ -10,6 +10,7 @@ Files live in <folder of the main database>/userdata/: accounts.db, one
 shop_<id>.db per account and secret_key (signs the login cookie) unless the
 SECRET_KEY environment variable is set.
 """
+import hashlib
 import os
 import secrets
 import sqlite3
@@ -61,6 +62,18 @@ def _secret_key(folder):
             f.write(secrets.token_hex(32))
     with open(path, encoding="ascii") as f:
         return f.read().strip()
+
+
+def session_key(user):
+    """Ties a login cookie to one account. The password hash carries a random salt, so even an account
+    that reuses an old number gets a different key."""
+    return hashlib.sha256(("rsd-session:" + user["password_hash"]).encode()).hexdigest()[:32]
+
+
+def new_user_id():
+    """Account numbers are random rather than 1, 2, 3 ... so a number is never handed out twice, and two
+    servers signing people up at the same moment do not give both of them the same number."""
+    return secrets.randbelow(2 ** 53 - 2) + 2
 
 
 def safe_next(target):
@@ -116,7 +129,10 @@ def register(app, prepare_db, consent=True, auth=True, sync=None, seed_demo=None
         if not auth or "uid" not in session:
             return None
         if "user" not in g:
-            g.user = accounts().execute("SELECT * FROM users WHERE id = ?", (session["uid"],)).fetchone()
+            user = accounts().execute("SELECT * FROM users WHERE id = ?", (session["uid"],)).fetchone()
+            # The cookie must belong to this exact account, not just to its number: an old cookie of a
+            # deleted account must never open a newer account, and changing the password signs out everywhere.
+            g.user = user if user and secrets.compare_digest(str(session.get("key", "")), session_key(user)) else None
         return g.user
 
     def public(user):
@@ -216,6 +232,7 @@ def register(app, prepare_db, consent=True, auth=True, sync=None, seed_demo=None
         session.clear()
         session.permanent = True
         session["uid"] = uid
+        session["key"] = session_key(accounts().execute("SELECT password_hash FROM users WHERE id = ?", (uid,)).fetchone())
 
     @app.post("/api/auth/register")
     def register_user():
@@ -236,9 +253,9 @@ def register(app, prepare_db, consent=True, auth=True, sync=None, seed_demo=None
             return jsonify({"error": "You need to accept the privacy policy to create an account."}), 400
         try:
             with accounts() as c:
-                cur = c.execute("INSERT INTO users(email, name, shop, password_hash, policy_version)"
-                                " VALUES (?,?,?,?,?)",
-                                (email, name, shop, generate_password_hash(password), POLICY_VERSION))
+                cur = c.execute("INSERT INTO users(id, email, name, shop, password_hash, policy_version)"
+                                " VALUES (?,?,?,?,?,?)",
+                                (new_user_id(), email, name, shop, generate_password_hash(password), POLICY_VERSION))
         except sqlite3.IntegrityError:
             return jsonify({"error": "An account with this email already exists. Sign in instead."}), 400
         g.db_path = shop_db_path(cur.lastrowid)
@@ -279,9 +296,9 @@ def register(app, prepare_db, consent=True, auth=True, sync=None, seed_demo=None
         purge_old_demos()
         email = f"demo-{secrets.token_hex(6)}@demo.invalid"
         with accounts() as c:
-            cur = c.execute("INSERT INTO users(email, name, shop, password_hash, policy_version, demo)"
-                            " VALUES (?,?,?,?,?,1)",
-                            (email, "Demo visitor", "Demo shop", generate_password_hash(secrets.token_hex(16)), POLICY_VERSION))
+            cur = c.execute("INSERT INTO users(id, email, name, shop, password_hash, policy_version, demo)"
+                            " VALUES (?,?,?,?,?,?,1)",
+                            (new_user_id(), email, "Demo visitor", "Demo shop", generate_password_hash(secrets.token_hex(16)), POLICY_VERSION))
         g.db_path = shop_db_path(cur.lastrowid)
         prepare_db(g.db_path)
         seed_demo(g.db_path)

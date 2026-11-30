@@ -60,7 +60,7 @@ def test_account_and_data_survive_a_server_restart(tmp_path):
     up = first.post("/api/upload", data={"file": (io.BytesIO(ONE_ROW.encode()), "x.csv"), "mode": "replace"},
                     content_type="multipart/form-data")
     assert up.status_code == 200
-    assert {"accounts.db", "shop_1.db"} <= set(store.files)
+    assert "accounts.db" in store.files and any(n.startswith("shop_") for n in store.files)
 
     second = server(tmp_path / "two", store)                      # new disk, nothing local
     login = second.post("/api/auth/login", json={"email": "o@shop.com", "password": "correct horse"})
@@ -112,8 +112,9 @@ def test_delete_account_removes_stored_files(tmp_path):
     store = MemoryStore()
     c = server(tmp_path / "a", store)
     sign_up(c)
+    assert any(n.startswith("shop_") for n in store.files)
     assert c.post("/api/account/delete", json={"password": "correct horse"}).status_code == 200
-    assert "shop_1.db" not in store.files
+    assert not any(n.startswith("shop_") for n in store.files)
 
 
 def test_only_turns_on_when_all_three_settings_exist():
