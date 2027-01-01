@@ -80,6 +80,7 @@
       if (!me.user) { location.href = "/login?next=/account"; return; }
       const u = me.user;
       if (u.demo) {
+        $("password-box").hidden = true;
         const pw = $("delete-form").querySelector("input[name=password]");
         pw.required = false; pw.closest("label").hidden = true;
       }
@@ -92,6 +93,14 @@
       });
     });
     $("logout").onclick = async () => { await post("/api/auth/logout"); location.href = "/login"; };
+    $("password-form").onsubmit = async (ev) => {
+      ev.preventDefault();
+      $("password-error").textContent = ""; $("password-done").hidden = true;
+      try {
+        await post("/api/account/password", { current: ev.target.current.value, new: ev.target.new.value });
+        ev.target.reset(); $("password-done").hidden = false;
+      } catch (e) { $("password-error").textContent = e.message; }
+    };
     $("delete-form").onsubmit = async (ev) => {
       ev.preventDefault();
       if (!confirm("Delete your account and all of its data for good?")) return;

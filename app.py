@@ -16,6 +16,7 @@ import cloud
 import datasets
 import forecast
 import marts
+import ratelimit
 import sqlbench
 import workspace
 from ai import Assistant, ChatClient
@@ -24,6 +25,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REQUIRED_COLUMNS = ["date", "store", "category", "product", "orders", "units", "revenue", "cost"]
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 # Requests that never change stored data, so the public read-only demo still allows them
+# (method, path or path prefix ending in "/"): (limit, seconds, key). "ip" counts per visitor address,
+# "account" per signed-in account (falling back to the address). See ratelimit.py.
+RATE_LIMITS = [
+    ("POST", "/api/auth/register", 5, 3600, "ip"),
+    ("POST", "/api/auth/demo", 5, 3600, "ip"),
+    ("POST", "/api/auth/login", 20, 600, "ip"),
+    ("POST", "/api/account/password", 5, 600, "account"),
+    ("POST", "/api/assistant", 20, 60, "account"),
+    ("POST", "/api/datasets/from-url", 10, 60, "account"),
+    ("POST", "/api/datasets/*/refresh", 10, 60, "account"),
+]
 READ_ONLY_ALLOWED = {"/api/assistant", "/api/import/preview", "/api/consent", "/api/auth/logout", "/api/sql/run"}
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
@@ -135,6 +147,19 @@ def create_app(db_path=None, seed_if_missing=True, read_only=None, assistant=Non
         con.close()
 
     accounts.register(app, prepare_db, consent=consent, auth=auth, sync=sync, seed_demo=seed_demo)
+    app.config["LIMITER"] = ratelimit.Limiter()
+
+    @app.before_request
+    def rate_limit():
+        for method, path, limit, seconds, per in RATE_LIMITS:
+            head, _, tail = path.partition("*")
+            matches = request.path == path if not tail else (
+                request.path.startswith(head) and request.path.endswith(tail))
+            if request.method == method and matches:
+                key = (g.get("db_path") if per == "account" else None) or ratelimit.client_address()
+                if not app.config["LIMITER"].allow(path, key, limit, seconds):
+                    return ratelimit.too_many()
+        return None
 
     @app.teardown_appcontext
     def close_db(_exc):
@@ -351,7 +376,8 @@ def create_app(db_path=None, seed_if_missing=True, read_only=None, assistant=Non
         w = csv.writer(buf)
         w.writerow(REQUIRED_COLUMNS)
         for r in rows:
-            w.writerow([r["day"], r["store"], r["category"], r["product"], r["orders"], r["units"],
+            w.writerow([r["day"], safe_cell(r["store"]), safe_cell(r["category"]), safe_cell(r["product"]),
+                        r["orders"], r["units"],
                         f"{r['revenue_cents']/100:.2f}", f"{r['cost_cents']/100:.2f}"])
         return Response(buf.getvalue(), mimetype="text/csv",
                         headers={"Content-Disposition": "attachment; filename=retail_sales_export.csv"})
@@ -433,6 +459,14 @@ def create_app(db_path=None, seed_if_missing=True, read_only=None, assistant=Non
     sqlbench.register(app, db=db, error_cls=ApiError)
     marts.register(app, error_cls=ApiError)
     return app
+
+
+def safe_cell(value):
+    """Spreadsheet apps run a cell that starts with = + - @ (or a tab/return) as a formula, so a store
+    name like '=HYPERLINK(...)' in an upload could run when someone opens the export. A leading
+    apostrophe makes Excel and Sheets show it as plain text."""
+    text = str(value)
+    return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
 
 
 class ApiError(Exception):
