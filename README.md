@@ -1,3 +1,5 @@
+<p align="center"><img src="static/favicon.svg" width="88" alt="StarTill logo: a till receipt with a star"></p>
+
 # StarTill
 
 *Retail sales analytics and a small data platform. (Formerly "Retail Sales Dashboard"; the repo and live URL keep the old name for now.)*

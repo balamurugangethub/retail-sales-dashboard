@@ -669,3 +669,12 @@ table th { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; tex
 .top, .filters:not(.inline) { padding-left: max(32px, calc((100vw - 1280px) / 2 + 32px)); padding-right: max(32px, calc((100vw - 1280px) / 2 + 32px)); }
 @media (max-width: 640px) { .top, .filters:not(.inline) { padding-left: 16px; padding-right: 16px; } main { padding-left: 16px; padding-right: 16px; } }
 @media (max-width: 640px) { .kpi .value { font-size: 24px; } .kpis { gap: 12px; } }
+
+/* StarTill mark: a till receipt with a star, drawn from /static/logo.svg as a mask so it takes the palette's accent */
+.top h1::before, .gate-card .logo::before {
+  content: ""; flex: none; background: var(--ink); box-shadow: none;
+  -webkit-mask: url(/static/logo.svg) center / contain no-repeat; mask: url(/static/logo.svg) center / contain no-repeat; }
+.top h1 { display: flex; align-items: center; gap: 10px; }
+.top h1::before { width: 26px; height: 26px; margin-right: 0; }
+.gate-card .logo { display: inline-flex; align-items: center; gap: 6px; }
+.gate-card .logo::before { width: 15px; height: 15px; background: var(--on-accent); }
