@@ -139,3 +139,20 @@ site, and only ever point the script at your own deployment.
 * **Rotate `RSD_STORE_TOKEN`** (it appeared in screenshots): make a new random token, put its SHA-256 in
   `rsd.config` in Supabase (see `docs/HOSTING.md`), then update the Vercel environment variable and redeploy.
 * Add the Vercel Firewall rate-limit rule from step 3 above.
+
+## Follow-up fixes (January 2027)
+
+From the December 2026 hiring-readiness review:
+
+* **Rate limits** (`ratelimit.py`, `RATE_LIMITS` in `app.py`): sign-up 5 an hour and demo accounts 5 an hour per
+  address, sign-in 20 per 10 minutes per address (on top of the per-email lockout), AI assistant 20 a minute
+  and link downloads/refreshes 10 a minute per account, password changes 5 per 10 minutes. The counts live in
+  each server's memory, so on Vercel a Firewall rule is still the way to get one shared limit.
+* **CSV export formula injection**: a store, category or product name starting with `=`, `+`, `-`, `@`, tab or
+  return is written with a leading apostrophe, so Excel and Google Sheets show it as text instead of running it.
+* **Change password** on the Account page (`POST /api/account/password`). It needs the current password and
+  signs out every other device, because the login cookie is tied to the password.
+* **sqlparse**: dbt-core 1.10 pinned sqlparse below 0.5.5, which has known advisories. The warehouse now uses
+  dbt-core 1.12.8 and dbt-duckdb 1.12.0, which bring sqlparse 0.6.x. The dbt build and its 30 tests pass.
+* In Supabase, another app's 18 empty tables in the same project had row-level security off and admin
+  functions anyone could call. They are now locked (RLS on, no public grants, functions not callable).

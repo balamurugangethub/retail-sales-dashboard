@@ -21,6 +21,17 @@
       <button class="btn secondary" id="logout">Sign out</button>
     </div>
     <div class="theme-section" id="theme-box"></div>
+    <div class="password-section" id="password-box">
+      <h2>Change password</h2>
+      <p class="muted small">Other devices that are signed in to this account will be signed out.</p>
+      <form class="form" id="password-form">
+        <label>Current password <input type="password" name="current" autocomplete="current-password" required></label>
+        <label>New password (at least 8 characters) <input type="password" name="new" autocomplete="new-password" minlength="8" required></label>
+        <p class="form-error" id="password-error" role="alert"></p>
+        <p class="muted small" id="password-done" role="status" hidden>Your password has been changed.</p>
+        <button class="btn" type="submit">Change password</button>
+      </form>
+    </div>
     <div class="danger-zone">
       <h2>Delete account</h2>
       <p class="muted small">This permanently deletes your account, your sales data and your saved dashboards. It can't be undone.</p>

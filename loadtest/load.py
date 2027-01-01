@@ -1,8 +1,8 @@
 """Load test: many simulated people using the Overview page at the same time.
 
 Each simulated person loops over the six API calls the Overview page makes and the script reports
-requests per second, response times (p50/p95/p99) and any errors. People share a small pool of demo
-accounts, because the app hands out at most 30 demo accounts per hour.
+requests per second, response times (p50/p95/p99) and any errors. People share a pool of 5 demo
+accounts, because the app hands out at most 5 demo accounts per address per hour.
 
     pip install aiohttp
     python loadtest/load.py http://127.0.0.1:5000 200 30          # 200 people for 30 seconds
@@ -42,7 +42,7 @@ async def person(session, base, cookie, stop, results):
             results.append((time.perf_counter() - started, outcome))
 
 
-async def main(base, people, seconds, accounts=20):
+async def main(base, people, seconds, accounts=5):
     cookies = [c for c in [await demo_cookie(base) for _ in range(accounts)] if c]
     if not cookies:
         sys.exit("Could not start a demo account; is the app running with sign-in switched on?")

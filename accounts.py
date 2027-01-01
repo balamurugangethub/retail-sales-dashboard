@@ -332,6 +332,27 @@ def register(app, prepare_db, consent=True, auth=True, sync=None, seed_demo=None
         session.clear()
         return jsonify({"ok": True})
 
+    @app.post("/api/account/password")
+    def change_password():
+        """Needs the current password. The login cookie is tied to the password (session_key), so every
+        other device that was signed in is signed out; this one stays signed in."""
+        user = current_user()
+        if user["demo"]:
+            return jsonify({"error": "Demo accounts don't have a password. Create your own account to set one."}), 400
+        data = body()
+        if not check_password_hash(user["password_hash"], str(data.get("current") or "")):
+            return jsonify({"error": "Your current password is not correct."}), 401
+        new = str(data.get("new") or "")
+        if len(new) < MIN_PASSWORD:
+            return jsonify({"error": f"The new password must be at least {MIN_PASSWORD} characters."}), 400
+        if check_password_hash(user["password_hash"], new):
+            return jsonify({"error": "The new password is the same as the current one."}), 400
+        with accounts() as c:
+            c.execute("UPDATE users SET password_hash = ? WHERE id = ?", (generate_password_hash(new), user["id"]))
+        g.pop("user", None)
+        sign_in(user["id"])
+        return jsonify({"ok": True})
+
     @app.post("/api/account/delete")
     def delete_account():
         user = current_user()
