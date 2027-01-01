@@ -89,46 +89,83 @@ Real accounts on a hosted site need a hosted database such as Supabase or Postgr
 
 ## Architecture
 
-GitHub draws this diagram itself from the text below, so it stays editable in this file.
+GitHub draws these diagrams itself from the text in this file, so they stay editable. The moving dashed lines show
+which way data flows, and every diagram uses the same colours:
+
+🟦 where data comes from (browser, files, tills) · 🟪 processing steps · 🟨 checks and gates · 🟩 storage ·
+🟥 failures and alerts · 🩷 what people see · 🟧 optional outside services
 
 ```mermaid
 flowchart LR
-    subgraph Browser["Browser (vanilla JS + Chart.js)"]
-        P1["Overview, Builder, Forecast"]
-        P2["Data, Explore, SQL"]
-        P3["Login, Account, Privacy"]
+    subgraph Browser["🖥️ BROWSER · vanilla JS + Chart.js"]
+        P1["📊 Overview · Builder · Forecast"]
+        P2["🔍 Data · Explore · SQL"]
+        P3["🔐 Login · Account · Privacy"]
     end
 
-    subgraph Flask["Flask app (Vercel serverless or python app.py)"]
-        GATE["Consent + sign-in gate<br/>accounts.py"]
-        API["Sales API, builder queries<br/>app.py, queries.py"]
-        IMP["Import and cleaning<br/>cleaning.py, datasets.py"]
-        SQLW["SQL workbench (read-only)<br/>sqlbench.py"]
-        FC["Forecast + order planner<br/>forecast.py"]
-        AI["AI assistant<br/>ai.py"]
+    subgraph Flask["⚙️ FLASK APP · Vercel serverless or python app.py"]
+        GATE{{"🛡️ Consent + sign-in gate<br/>accounts.py"}}
+        API["📈 Sales API + builder queries<br/>app.py · queries.py"]
+        IMP["🧹 Import + cleaning<br/>cleaning.py · datasets.py"]
+        SQLW["🧮 SQL workbench, read-only<br/>sqlbench.py"]
+        FC["🔮 Forecast + order planner<br/>forecast.py"]
+        AI["🤖 AI assistant<br/>ai.py"]
     end
 
-    subgraph Storage["Storage"]
-        SQLITE[("SQLite per account<br/>local file or temp copy")]
-        SUPA[("Supabase<br/>saved accounts and uploads<br/>cloud.py")]
+    subgraph Storage["💾 STORAGE"]
+        SQLITE[("🗄️ SQLite per account<br/>local file or temp copy")]
+        SUPA[("☁️ Supabase<br/>saved accounts + uploads<br/>cloud.py")]
     end
 
-    GEM["Google Gemini<br/>optional, free"]
+    GEM["✨ Google Gemini<br/>optional, free"]
 
-    P1 --> GATE
-    P2 --> GATE
-    P3 --> GATE
-    GATE --> API
-    GATE --> IMP
-    GATE --> SQLW
-    GATE --> FC
-    GATE --> AI
-    API --> SQLITE
-    IMP --> SQLITE
-    SQLW --> SQLITE
-    FC --> SQLITE
-    SQLITE <-->|"sync on sign-in and after changes"| SUPA
+    P1 e1@--> GATE
+    P2 e2@--> GATE
+    P3 e3@--> GATE
+    GATE e4@--> API
+    GATE e5@--> IMP
+    GATE e6@--> SQLW
+    GATE e7@--> FC
+    GATE e8@--> AI
+    API e9@--> SQLITE
+    IMP e10@--> SQLITE
+    SQLW e11@--> SQLITE
+    FC e12@--> SQLITE
+    SQLITE e13@<-->|"🔄 sync on sign-in and after changes"| SUPA
     AI -.->|"falls back to built-in rules"| GEM
+
+    e1@{ animate: true }
+    e2@{ animate: true }
+    e3@{ animate: true }
+    e4@{ animate: true }
+    e5@{ animate: true }
+    e6@{ animate: true }
+    e7@{ animate: true }
+    e8@{ animate: true }
+    e9@{ animate: true }
+    e10@{ animate: true }
+    e11@{ animate: true }
+    e12@{ animate: true }
+    e13@{ animate: true }
+
+    classDef ui fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px,color:#0D47A1
+    classDef gate fill:#FFF8E1,stroke:#F9A825,stroke-width:3px,color:#8D4A00
+    classDef app fill:#F3E5F5,stroke:#8E24AA,stroke-width:2px,color:#4A148C
+    classDef store fill:#E8F5E9,stroke:#43A047,stroke-width:2px,color:#1B5E20
+    classDef ext fill:#FFF3E0,stroke:#FB8C00,stroke-width:2px,color:#8D4A00,stroke-dasharray:5 4
+    class P1,P2,P3 ui
+    class GATE gate
+    class API,IMP,SQLW,FC,AI app
+    class SQLITE,SUPA store
+    class GEM ext
+    style Browser fill:#1E88E514,stroke:#1E88E5,stroke-width:2px,color:#1E88E5
+    style Flask fill:#8E24AA14,stroke:#8E24AA,stroke-width:2px,color:#8E24AA
+    style Storage fill:#43A04714,stroke:#43A047,stroke-width:2px,color:#43A047
+    linkStyle 0,1,2 stroke:#1E88E5,stroke-width:2px
+    linkStyle 3,4,5,6,7 stroke:#8E24AA,stroke-width:2px
+    linkStyle 8,9,10,11 stroke:#43A047,stroke-width:2px
+    linkStyle 12 stroke:#00897B,stroke-width:3px
+    linkStyle 13 stroke:#FB8C00,stroke-width:2px
 ```
 
 Every request goes through the consent and sign-in gate first. Each account has its own SQLite database. On the
@@ -139,19 +176,51 @@ survive restarts. `/api/status` shows whether online storage and sign-in are swi
 
 ```mermaid
 flowchart LR
-    F["CSV or Excel file"] --> R["Read and detect column types<br/>number, date or text"]
-    R --> C{"Looks like sales?"}
-    C -->|"yes"| CL["Clean: dates, currency, duplicates, store names"]
-    C -->|"no"| EX["Explore: any columns"]
-    CL --> S[("sales table")]
-    EX --> D[("ds_N table per upload")]
-    S --> OV["Overview, Builder, Forecast"]
-    S --> SQ["SQL workbench"]
-    D --> XP["Explore charts and forecast"]
-    D --> SQ
-    OV --> OUT["Charts, KPIs, CSV export"]
-    XP --> OUT
-    SQ --> OUT
+    F(["📄 CSV or Excel file"]) e1@--> R["🔎 Read + detect column types<br/>number · date · text"]
+    R e2@--> C{"🤔 Looks like<br/>sales?"}
+    C e3@-->|"✅ yes"| CL["🧹 Clean<br/>dates · currency · duplicates · store names"]
+    C e4@-->|"➡️ no"| EX["🧭 Explore<br/>any columns"]
+    CL e5@--> S[("🗄️ sales table")]
+    EX e6@--> D[("🗂️ ds_N table per upload")]
+    S e7@--> OV["📊 Overview · Builder · Forecast"]
+    S e8@--> SQ["🧮 SQL workbench"]
+    D e9@--> XP["📈 Explore charts + forecast"]
+    D e10@--> SQ
+    OV e11@--> OUT(["🎯 Charts · KPIs · CSV export"])
+    XP e12@--> OUT
+    SQ e13@--> OUT
+
+    e1@{ animate: true }
+    e2@{ animate: true }
+    e3@{ animate: true }
+    e4@{ animate: true }
+    e5@{ animate: true }
+    e6@{ animate: true }
+    e7@{ animate: true }
+    e8@{ animate: true }
+    e9@{ animate: true }
+    e10@{ animate: true }
+    e11@{ animate: true }
+    e12@{ animate: true }
+    e13@{ animate: true }
+
+    classDef input fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px,color:#0D47A1
+    classDef step fill:#F3E5F5,stroke:#8E24AA,stroke-width:2px,color:#4A148C
+    classDef decide fill:#FFF8E1,stroke:#F9A825,stroke-width:3px,color:#8D4A00
+    classDef sales fill:#E8F5E9,stroke:#43A047,stroke-width:2px,color:#1B5E20
+    classDef any fill:#E0F7FA,stroke:#00ACC1,stroke-width:2px,color:#006064
+    classDef out fill:#FCE4EC,stroke:#D81B60,stroke-width:3px,color:#880E4F
+    class F input
+    class R step
+    class C decide
+    class CL,S,OV sales
+    class EX,D,XP any
+    class SQ step
+    class OUT out
+    linkStyle 0,1 stroke:#1E88E5,stroke-width:2px
+    linkStyle 2,4,6,7 stroke:#43A047,stroke-width:2px
+    linkStyle 3,5,8,9 stroke:#00ACC1,stroke-width:2px
+    linkStyle 10,11,12 stroke:#D81B60,stroke-width:2px
 ```
 
 Sales-shaped files are cleaned and loaded into the `sales` table. Any other file becomes its own table, so the app
@@ -161,20 +230,33 @@ works with data of any shape. The SQL workbench can read both, but only with SEL
 
 ```mermaid
 sequenceDiagram
-    participant B as Browser
-    participant F as Flask
-    participant L as Local SQLite file
-    participant S as Supabase storage
+    autonumber
+    box rgba(30,136,229,0.12) 🖥️ Your side
+        actor B as 🧑 Browser
+    end
+    box rgba(142,36,170,0.12) ⚙️ Server
+        participant F as Flask
+        participant L as 🗄️ Local SQLite file
+    end
+    box rgba(67,160,71,0.12) ☁️ Cloud
+        participant S as Supabase storage
+    end
 
-    B->>F: Sign in
-    F->>S: Ask for the stored version of this account
-    S-->>F: Version and database file
-    F->>L: Write the file if it is newer than the local copy
-    B->>F: Upload a file or edit a row
-    F->>L: Change the data
-    F->>S: Store the changed file (only if it changed)
-    S-->>F: New version
-    F-->>B: Updated charts
+    rect rgba(30,136,229,0.10)
+        Note over B,S: 🔐 Sign in: load the latest saved copy
+        B->>F: Sign in
+        F->>S: Ask for the stored version of this account
+        S-->>F: Version and database file
+        F->>L: Write the file if it is newer than the local copy
+    end
+    rect rgba(67,160,71,0.10)
+        Note over B,S: ✏️ Change data: save it back
+        B->>F: Upload a file or edit a row
+        F->>L: Change the data
+        F->>S: Store the changed file (only if it changed)
+        S-->>F: New version
+        F-->>B: 📊 Updated charts
+    end
 ```
 
 The hosted site runs on a temporary disk, so the database file is the source of truth only while the server is
@@ -390,26 +472,60 @@ How to run it, on Windows, with Docker, or in the cloud: [warehouse/README.md](w
 
 ```mermaid
 flowchart LR
-    subgraph gha["GitHub Actions: cloud-pipeline.yml (06:15 UTC daily)"]
+    subgraph gha["⏰ GITHUB ACTIONS · cloud-pipeline.yml · 06:15 UTC daily"]
         direction LR
-        land["land<br/>new till days +<br/>Online Retail II once"] --> sync["sync<br/>download files not<br/>yet in the warehouse"]
-        sync --> validate["validate<br/>per-feed rules +<br/>quality.py score"]
-        validate --> loadraw["load_raw<br/>idempotent per file"]
-        loadraw --> dbt["dbt build<br/>models + 51 tests"]
-        dbt --> fresh["dbt source<br/>freshness"]
-        fresh --> publish["publish<br/>dbt docs + marts<br/>+ run history"]
+        land["📥 land<br/>new till days +<br/>Online Retail II once"] e1@--> sync["🔄 sync<br/>download files not<br/>yet in the warehouse"]
+        sync e2@--> validate{{"🛡️ validate<br/>per-feed rules +<br/>quality.py score"}}
+        validate e3@-->|"✅ pass"| loadraw["📦 load_raw<br/>idempotent per file"]
+        loadraw e4@--> dbt["🛠️ dbt build<br/>models + 51 tests"]
+        dbt e5@--> fresh["⏱️ dbt source<br/>freshness"]
+        fresh e6@--> publish["🚀 publish<br/>dbt docs + marts<br/>+ run history"]
     end
-    uci["UCI Online Retail II<br/>(real, 1.07M lines)"] --> land
-    tills["5 store tills<br/>(synthetic)"] --> land
-    land --> bucket[("Supabase Storage<br/>landing/")]
-    bucket --> sync
-    validate -- "fails" --> quarantine[("quarantine/")]
-    validate -- "fails" --> alert["Alert<br/>Discord / Slack"]
-    fresh -- "stale" --> alert
-    loadraw --> md[("MotherDuck<br/>raw / staging / marts<br/>+ run history")]
-    dbt --> md
-    publish --> pages["GitHub Pages<br/>data catalog + /data"]
-    pages --> vercel["Vercel site<br/>/warehouse"]
+    uci(["🌍 UCI Online Retail II<br/>real, 1.07M lines"]) e7@--> land
+    tills(["🏪 5 store tills<br/>synthetic"]) e8@--> land
+    land e9@--> bucket[("🪣 Supabase Storage<br/>landing/")]
+    bucket e10@--> sync
+    validate -- "❌ fails" --> quarantine[("🚫 quarantine/")]
+    validate -- "❌ fails" --> alert["🚨 Alert<br/>Discord / Slack"]
+    fresh -- "⚠️ stale" --> alert
+    loadraw e11@--> md[("🦆 MotherDuck<br/>raw / staging / marts<br/>+ run history")]
+    dbt e12@--> md
+    publish e13@--> pages["📚 GitHub Pages<br/>data catalog + /data"]
+    pages e14@--> vercel(["🌐 Vercel site<br/>/warehouse"])
+
+    e1@{ animate: true }
+    e2@{ animate: true }
+    e3@{ animate: true }
+    e4@{ animate: true }
+    e5@{ animate: true }
+    e6@{ animate: true }
+    e7@{ animate: true }
+    e8@{ animate: true }
+    e9@{ animate: true }
+    e10@{ animate: true }
+    e11@{ animate: true }
+    e12@{ animate: true }
+    e13@{ animate: true }
+    e14@{ animate: true }
+
+    classDef source fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px,color:#0D47A1
+    classDef step fill:#F3E5F5,stroke:#8E24AA,stroke-width:2px,color:#4A148C
+    classDef check fill:#FFF8E1,stroke:#F9A825,stroke-width:3px,color:#8D4A00
+    classDef store fill:#E8F5E9,stroke:#43A047,stroke-width:2px,color:#1B5E20
+    classDef bad fill:#FFEBEE,stroke:#E53935,stroke-width:2px,color:#B71C1C
+    classDef serve fill:#FCE4EC,stroke:#D81B60,stroke-width:2px,color:#880E4F
+    class uci,tills source
+    class land,sync,loadraw,dbt,fresh,publish step
+    class validate check
+    class bucket,md store
+    class quarantine,alert bad
+    class pages,vercel serve
+    style gha fill:#8E24AA14,stroke:#8E24AA,stroke-width:2px,color:#8E24AA
+    linkStyle 0,1,2,3,4,5 stroke:#8E24AA,stroke-width:2px
+    linkStyle 6,7,8,9 stroke:#1E88E5,stroke-width:2px
+    linkStyle 10,11,12 stroke:#E53935,stroke-width:2px,stroke-dasharray:6 4
+    linkStyle 13,14 stroke:#43A047,stroke-width:2px
+    linkStyle 15,16 stroke:#D81B60,stroke-width:2px
 ```
 
 The same design on the big clouds:
@@ -430,30 +546,72 @@ Moving to one of them means swapping `object_store.py` for the provider's SDK an
 
 ```mermaid
 flowchart LR
-    tills["5 store tills<br/>one CSV per day"] --> landing[("landing/")]
-    uci["Online Retail II"] --> landing
-    subgraph airflow["Airflow DAG: retail_daily_warehouse (06:00 daily)"]
+    tills(["🏪 5 store tills<br/>one CSV per day"]) e1@--> landing[("📥 landing/")]
+    uci(["🌍 Online Retail II"]) e2@--> landing
+    subgraph airflow["🌬️ AIRFLOW DAG · retail_daily_warehouse · 06:00 daily"]
         direction LR
-        find["find_new_files"] --> validate["validate<br/>schema, rules,<br/>quality.py score"]
-        validate --> loadraw["load_raw<br/>idempotent per file"]
-        loadraw --> dbt["dbt_build<br/>models + tests"]
-        dbt --> fresh["source_freshness"]
-        fresh --> snap["export_snapshot"]
+        find["🔎 find_new_files"] e3@--> validate{{"🛡️ validate<br/>schema, rules,<br/>quality.py score"}}
+        validate e4@-->|"✅ pass"| loadraw["📦 load_raw<br/>idempotent per file"]
+        loadraw e5@--> dbt["🛠️ dbt_build<br/>models + tests"]
+        dbt e6@--> fresh["⏱️ source_freshness"]
+        fresh e7@--> snap["📸 export_snapshot"]
     end
-    landing --> find
-    validate -- "fails" --> quarantine[("quarantine/")]
-    validate -- "fails" --> alert["Alert<br/>Discord / Slack webhook<br/>or alerts.log"]
-    dbt -- "test fails" --> alert
-    subgraph duck["DuckDB warehouse"]
+    landing e8@--> find
+    validate -- "❌ fails" --> quarantine[("🚫 quarantine/")]
+    validate -- "❌ fails" --> alert["🚨 Alert<br/>Discord / Slack webhook<br/>or alerts.log"]
+    dbt -- "❌ test fails" --> alert
+    subgraph duck["🦆 DUCKDB WAREHOUSE"]
         direction TB
-        raw["raw<br/>sales_lines, online_retail_lines,<br/>load_audit, pipeline_runs, seeds"] --> stg["staging<br/>stg_sales_lines, stg_online_retail_lines"]
-        stg --> star["marts: star schemas<br/>fct_sales + dim_store, dim_product, dim_date<br/>fct_online_sales + dim_customer, dim_date"]
-        star --> rep["marts: reporting<br/>mart_store_daily, mart_online_daily, ..."]
+        raw["🥉 raw<br/>sales_lines, online_retail_lines,<br/>load_audit, pipeline_runs, seeds"] e9@--> stg["🥈 staging<br/>stg_sales_lines, stg_online_retail_lines"]
+        stg e10@--> star["🥇 marts: star schemas<br/>fct_sales + dim_store, dim_product, dim_date<br/>fct_online_sales + dim_customer, dim_date"]
+        star e11@--> rep["📊 marts: reporting<br/>mart_store_daily, mart_online_daily, ..."]
     end
-    loadraw --> raw
-    dbt --> stg
-    rep --> page["Flask /warehouse page<br/>(local: live DuckDB)"]
-    snap --> snapshot[("warehouse/snapshot/<br/>committed CSVs")]
+    loadraw e12@--> raw
+    dbt e13@--> stg
+    rep e14@--> page(["🌐 Flask /warehouse page<br/>local: live DuckDB"])
+    snap e15@--> snapshot[("🗂️ warehouse/snapshot/<br/>committed CSVs")]
+
+    e1@{ animate: true }
+    e2@{ animate: true }
+    e3@{ animate: true }
+    e4@{ animate: true }
+    e5@{ animate: true }
+    e6@{ animate: true }
+    e7@{ animate: true }
+    e8@{ animate: true }
+    e9@{ animate: true }
+    e10@{ animate: true }
+    e11@{ animate: true }
+    e12@{ animate: true }
+    e13@{ animate: true }
+    e14@{ animate: true }
+    e15@{ animate: true }
+
+    classDef source fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px,color:#0D47A1
+    classDef step fill:#F3E5F5,stroke:#8E24AA,stroke-width:2px,color:#4A148C
+    classDef check fill:#FFF8E1,stroke:#F9A825,stroke-width:3px,color:#8D4A00
+    classDef store fill:#E8F5E9,stroke:#43A047,stroke-width:2px,color:#1B5E20
+    classDef bronze fill:#EFEBE9,stroke:#8D6E63,stroke-width:2px,color:#3E2723
+    classDef silver fill:#ECEFF1,stroke:#78909C,stroke-width:2px,color:#263238
+    classDef gold fill:#FFF8E1,stroke:#FFB300,stroke-width:2px,color:#8D4A00
+    classDef bad fill:#FFEBEE,stroke:#E53935,stroke-width:2px,color:#B71C1C
+    classDef serve fill:#FCE4EC,stroke:#D81B60,stroke-width:2px,color:#880E4F
+    class tills,uci source
+    class find,loadraw,dbt,fresh,snap step
+    class validate check
+    class landing,snapshot store
+    class raw bronze
+    class stg silver
+    class star,rep gold
+    class quarantine,alert bad
+    class page serve
+    style airflow fill:#8E24AA14,stroke:#8E24AA,stroke-width:2px,color:#8E24AA
+    style duck fill:#FFB30014,stroke:#FFB300,stroke-width:2px,color:#E69500
+    linkStyle 0,1,7 stroke:#1E88E5,stroke-width:2px
+    linkStyle 2,3,4,5,6 stroke:#8E24AA,stroke-width:2px
+    linkStyle 8,9,10 stroke:#E53935,stroke-width:2px,stroke-dasharray:6 4
+    linkStyle 11,12,13,14,15 stroke:#FFB300,stroke-width:2px
+    linkStyle 16,17 stroke:#D81B60,stroke-width:2px
 ```
 
 ### Star schema
@@ -463,7 +621,7 @@ erDiagram
     fct_sales }o--|| dim_date : "date_key"
     fct_sales }o--|| dim_store : "store_key"
     fct_sales }o--|| dim_product : "product_key"
-    fct_sales {
+    fct_sales["⭐ fct_sales"] {
         varchar sales_line_id PK "order_id + line number"
         varchar order_id
         int date_key FK
@@ -480,7 +638,7 @@ erDiagram
         decimal cost_amount
         decimal profit_amount
     }
-    dim_date {
+    dim_date["📅 dim_date"] {
         int date_key PK "YYYYMMDD"
         date date_day
         int year
@@ -490,7 +648,7 @@ erDiagram
         varchar day_name
         boolean is_weekend
     }
-    dim_store {
+    dim_store["🏪 dim_store"] {
         int store_key PK
         varchar store_id
         varchar store_name
@@ -499,7 +657,7 @@ erDiagram
         date opened_on
         int size_sqm
     }
-    dim_product {
+    dim_product["🛒 dim_product"] {
         int product_key PK
         varchar sku
         varchar product_name
@@ -507,6 +665,11 @@ erDiagram
         decimal list_price
         decimal unit_cost
     }
+
+    classDef fact fill:#FFF8E1,stroke:#FFB300,stroke-width:3px,color:#8D4A00
+    classDef dim fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px,color:#0D47A1
+    class fct_sales fact
+    class dim_date,dim_store,dim_product dim
 ```
 
 The fact table's grain is one order line. It is incremental: each run adds only lines loaded since the last run, and
