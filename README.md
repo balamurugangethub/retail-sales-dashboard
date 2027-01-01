@@ -11,6 +11,8 @@
 
 **Live demo: https://retail-sales-dashboard-sigma.vercel.app** (click *Try with sample data* on the sign-in page)
 
+**Recruiters and interviewers:** [VERIFY.md](VERIFY.md) is a 5-minute checklist to confirm the project is live, tested and running daily.
+
 A small data platform that started as a sales dashboard for a 5-store retail chain. It replaces the weekly
 "merge Excel files from every store" routine with one live source of truth, and it works with any CSV or Excel
 file: read it, clean it, check its quality, store it, query it with SQL, chart it and forecast it.
@@ -51,7 +53,7 @@ Built as the working prototype for the problem statement:
 | Storage design | one SQLite database per account, synced to Supabase on a host with no permanent disk (`cloud.py`) |
 | Analytics and forecasting | `queries.py`, `forecast.py` |
 | Security and privacy | consent gate, scrypt password hashes, login lockout, no write access from SQL |
-| Testing and CI | 175+ pytest tests, GitHub Actions for tests, pylint, and a pipeline job that runs dbt and builds the Airflow image |
+| Testing and CI | 230+ pytest tests, GitHub Actions for tests, pylint, and a pipeline job that runs dbt and builds the Airflow image |
 
 ## Run it
 
