@@ -96,7 +96,7 @@ which way data flows, and every diagram uses the same colours:
 🟥 failures and alerts · 🩷 what people see · 🟧 optional outside services
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph Browser["🖥️ BROWSER · vanilla JS + Chart.js"]
         P1["📊 Overview · Builder · Forecast"]
         P2["🔍 Data · Explore · SQL"]
@@ -175,7 +175,7 @@ survive restarts. `/api/status` shows whether online storage and sign-in are swi
 ### How your data flows
 
 ```mermaid
-flowchart LR
+flowchart TB
     F(["📄 CSV or Excel file"]) e1@--> R["🔎 Read + detect column types<br/>number · date · text"]
     R e2@--> C{"🤔 Looks like<br/>sales?"}
     C e3@-->|"✅ yes"| CL["🧹 Clean<br/>dates · currency · duplicates · store names"]
@@ -471,7 +471,7 @@ How to run it, on Windows, with Docker, or in the cloud: [warehouse/README.md](w
 ### Cloud architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph gha["⏰ GITHUB ACTIONS · cloud-pipeline.yml · 06:15 UTC daily"]
         direction LR
         land["📥 land<br/>new till days +<br/>Online Retail II once"] e1@--> sync["🔄 sync<br/>download files not<br/>yet in the warehouse"]
@@ -545,7 +545,7 @@ Moving to one of them means swapping `object_store.py` for the provider's SDK an
 ### Laptop architecture (Airflow)
 
 ```mermaid
-flowchart LR
+flowchart TB
     tills(["🏪 5 store tills<br/>one CSV per day"]) e1@--> landing[("📥 landing/")]
     uci(["🌍 Online Retail II"]) e2@--> landing
     subgraph airflow["🌬️ AIRFLOW DAG · retail_daily_warehouse · 06:00 daily"]
