@@ -666,8 +666,8 @@ erDiagram
         decimal unit_cost
     }
 
-    classDef fact fill:#FFF8E1,stroke:#FFB300,stroke-width:3px,color:#8D4A00
-    classDef dim fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px,color:#0D47A1
+    classDef fact stroke:#FFB300,stroke-width:3px
+    classDef dim stroke:#1E88E5,stroke-width:2px
     class fct_sales fact
     class dim_date,dim_store,dim_product dim
 ```
