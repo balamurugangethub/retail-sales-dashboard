@@ -91,33 +91,33 @@ Real accounts on a hosted site need a hosted database such as Supabase or Postgr
 
 GitHub draws these diagrams itself from the text in this file, so they stay editable. The moving dashed lines show
 which way data flows, and every diagram uses the same colours:
-
-🟦 where data comes from (browser, files, tills) · 🟪 processing steps · 🟨 checks and gates · 🟩 storage ·
-🟥 failures and alerts · 🩷 what people see · 🟧 optional outside services
+blue for where data comes from (browser, files, tills), purple for processing steps, yellow for checks
+and gates, green for storage, red for failures and alerts, pink for what people see, and orange for optional outside
+services.
 
 ```mermaid
 flowchart TB
-    subgraph Browser["🖥️ BROWSER · vanilla JS + Chart.js"]
-        P1["📊 Overview · Builder · Forecast"]
-        P2["🔍 Data · Explore · SQL"]
-        P3["🔐 Login · Account · Privacy"]
+    subgraph Browser["BROWSER · vanilla JS + Chart.js"]
+        P1["Overview · Builder · Forecast"]
+        P2["Data · Explore · SQL"]
+        P3["Login · Account · Privacy"]
     end
 
-    subgraph Flask["⚙️ FLASK APP · Vercel serverless or python app.py"]
-        GATE{{"🛡️ Consent + sign-in gate<br/>accounts.py"}}
-        API["📈 Sales API + builder queries<br/>app.py · queries.py"]
-        IMP["🧹 Import + cleaning<br/>cleaning.py · datasets.py"]
-        SQLW["🧮 SQL workbench, read-only<br/>sqlbench.py"]
-        FC["🔮 Forecast + order planner<br/>forecast.py"]
-        AI["🤖 AI assistant<br/>ai.py"]
+    subgraph Flask["FLASK APP · Vercel serverless or python app.py"]
+        GATE{{"Consent + sign-in gate<br/>accounts.py"}}
+        API["Sales API + builder queries<br/>app.py · queries.py"]
+        IMP["Import + cleaning<br/>cleaning.py · datasets.py"]
+        SQLW["SQL workbench, read-only<br/>sqlbench.py"]
+        FC["Forecast + order planner<br/>forecast.py"]
+        AI["AI assistant<br/>ai.py"]
     end
 
-    subgraph Storage["💾 STORAGE"]
-        SQLITE[("🗄️ SQLite per account<br/>local file or temp copy")]
-        SUPA[("☁️ Supabase<br/>saved accounts + uploads<br/>cloud.py")]
+    subgraph Storage["STORAGE"]
+        SQLITE[("SQLite per account<br/>local file or temp copy")]
+        SUPA[("Supabase<br/>saved accounts + uploads<br/>cloud.py")]
     end
 
-    GEM["✨ Google Gemini<br/>optional, free"]
+    GEM["Google Gemini<br/>optional, free"]
 
     P1 e1@--> GATE
     P2 e2@--> GATE
@@ -131,7 +131,7 @@ flowchart TB
     IMP e10@--> SQLITE
     SQLW e11@--> SQLITE
     FC e12@--> SQLITE
-    SQLITE e13@<-->|"🔄 sync on sign-in and after changes"| SUPA
+    SQLITE e13@<-->|"sync on sign-in and after changes"| SUPA
     AI -.->|"falls back to built-in rules"| GEM
 
     e1@{ animate: true }
@@ -176,17 +176,17 @@ survive restarts. `/api/status` shows whether online storage and sign-in are swi
 
 ```mermaid
 flowchart TB
-    F(["📄 CSV or Excel file"]) e1@--> R["🔎 Read + detect column types<br/>number · date · text"]
-    R e2@--> C{"🤔 Looks like<br/>sales?"}
-    C e3@-->|"✅ yes"| CL["🧹 Clean<br/>dates · currency · duplicates · store names"]
-    C e4@-->|"➡️ no"| EX["🧭 Explore<br/>any columns"]
-    CL e5@--> S[("🗄️ sales table")]
-    EX e6@--> D[("🗂️ ds_N table per upload")]
-    S e7@--> OV["📊 Overview · Builder · Forecast"]
-    S e8@--> SQ["🧮 SQL workbench"]
-    D e9@--> XP["📈 Explore charts + forecast"]
+    F(["CSV or Excel file"]) e1@--> R["Read + detect column types<br/>number · date · text"]
+    R e2@--> C{"Looks like<br/>sales?"}
+    C e3@-->|"yes"| CL["Clean<br/>dates · currency · duplicates · store names"]
+    C e4@-->|"no"| EX["Explore<br/>any columns"]
+    CL e5@--> S[("sales table")]
+    EX e6@--> D[("ds_N table per upload")]
+    S e7@--> OV["Overview · Builder · Forecast"]
+    S e8@--> SQ["SQL workbench"]
+    D e9@--> XP["Explore charts + forecast"]
     D e10@--> SQ
-    OV e11@--> OUT(["🎯 Charts · KPIs · CSV export"])
+    OV e11@--> OUT(["Charts · KPIs · CSV export"])
     XP e12@--> OUT
     SQ e13@--> OUT
 
@@ -231,31 +231,31 @@ works with data of any shape. The SQL workbench can read both, but only with SEL
 ```mermaid
 sequenceDiagram
     autonumber
-    box rgba(30,136,229,0.12) 🖥️ Your side
-        actor B as 🧑 Browser
+    box rgba(30,136,229,0.12) Your side
+        actor B as Browser
     end
-    box rgba(142,36,170,0.12) ⚙️ Server
+    box rgba(142,36,170,0.12) Server
         participant F as Flask
-        participant L as 🗄️ Local SQLite file
+        participant L as Local SQLite file
     end
-    box rgba(67,160,71,0.12) ☁️ Cloud
+    box rgba(67,160,71,0.12) Cloud
         participant S as Supabase storage
     end
 
     rect rgba(30,136,229,0.10)
-        Note over B,S: 🔐 Sign in: load the latest saved copy
+        Note over B,S: Sign in: load the latest saved copy
         B->>F: Sign in
         F->>S: Ask for the stored version of this account
         S-->>F: Version and database file
         F->>L: Write the file if it is newer than the local copy
     end
     rect rgba(67,160,71,0.10)
-        Note over B,S: ✏️ Change data: save it back
+        Note over B,S: Change data: save it back
         B->>F: Upload a file or edit a row
         F->>L: Change the data
         F->>S: Store the changed file (only if it changed)
         S-->>F: New version
-        F-->>B: 📊 Updated charts
+        F-->>B: Updated charts
     end
 ```
 
@@ -474,24 +474,24 @@ How to run it, on Windows, with Docker, or in the cloud: [warehouse/README.md](w
 flowchart TB
     subgraph gha["⏰ GITHUB ACTIONS · cloud-pipeline.yml · 06:15 UTC daily"]
         direction LR
-        land["📥 land<br/>new till days +<br/>Online Retail II once"] e1@--> sync["🔄 sync<br/>download files not<br/>yet in the warehouse"]
-        sync e2@--> validate{{"🛡️ validate<br/>per-feed rules +<br/>quality.py score"}}
-        validate e3@-->|"✅ pass"| loadraw["📦 load_raw<br/>idempotent per file"]
-        loadraw e4@--> dbt["🛠️ dbt build<br/>models + 51 tests"]
-        dbt e5@--> fresh["⏱️ dbt source<br/>freshness"]
-        fresh e6@--> publish["🚀 publish<br/>dbt docs + marts<br/>+ run history"]
+        land["land<br/>new till days +<br/>Online Retail II once"] e1@--> sync["sync<br/>download files not<br/>yet in the warehouse"]
+        sync e2@--> validate{{"validate<br/>per-feed rules +<br/>quality.py score"}}
+        validate e3@-->|"pass"| loadraw["load_raw<br/>idempotent per file"]
+        loadraw e4@--> dbt["dbt build<br/>models + 51 tests"]
+        dbt e5@--> fresh["⏱ dbt source<br/>freshness"]
+        fresh e6@--> publish["publish<br/>dbt docs + marts<br/>+ run history"]
     end
-    uci(["🌍 UCI Online Retail II<br/>real, 1.07M lines"]) e7@--> land
-    tills(["🏪 5 store tills<br/>synthetic"]) e8@--> land
-    land e9@--> bucket[("🪣 Supabase Storage<br/>landing/")]
+    uci(["UCI Online Retail II<br/>real, 1.07M lines"]) e7@--> land
+    tills(["5 store tills<br/>synthetic"]) e8@--> land
+    land e9@--> bucket[("Supabase Storage<br/>landing/")]
     bucket e10@--> sync
-    validate -- "❌ fails" --> quarantine[("🚫 quarantine/")]
-    validate -- "❌ fails" --> alert["🚨 Alert<br/>Discord / Slack"]
-    fresh -- "⚠️ stale" --> alert
-    loadraw e11@--> md[("🦆 MotherDuck<br/>raw / staging / marts<br/>+ run history")]
+    validate -- "fails" --> quarantine[("quarantine/")]
+    validate -- "fails" --> alert["Alert<br/>Discord / Slack"]
+    fresh -- "stale" --> alert
+    loadraw e11@--> md[("MotherDuck<br/>raw / staging / marts<br/>+ run history")]
     dbt e12@--> md
-    publish e13@--> pages["📚 GitHub Pages<br/>data catalog + /data"]
-    pages e14@--> vercel(["🌐 Vercel site<br/>/warehouse"])
+    publish e13@--> pages["GitHub Pages<br/>data catalog + /data"]
+    pages e14@--> vercel(["Vercel site<br/>/warehouse"])
 
     e1@{ animate: true }
     e2@{ animate: true }
@@ -546,30 +546,30 @@ Moving to one of them means swapping `object_store.py` for the provider's SDK an
 
 ```mermaid
 flowchart TB
-    tills(["🏪 5 store tills<br/>one CSV per day"]) e1@--> landing[("📥 landing/")]
-    uci(["🌍 Online Retail II"]) e2@--> landing
-    subgraph airflow["🌬️ AIRFLOW DAG · retail_daily_warehouse · 06:00 daily"]
+    tills(["5 store tills<br/>one CSV per day"]) e1@--> landing[("landing/")]
+    uci(["Online Retail II"]) e2@--> landing
+    subgraph airflow["AIRFLOW DAG · retail_daily_warehouse · 06:00 daily"]
         direction LR
-        find["🔎 find_new_files"] e3@--> validate{{"🛡️ validate<br/>schema, rules,<br/>quality.py score"}}
-        validate e4@-->|"✅ pass"| loadraw["📦 load_raw<br/>idempotent per file"]
-        loadraw e5@--> dbt["🛠️ dbt_build<br/>models + tests"]
-        dbt e6@--> fresh["⏱️ source_freshness"]
-        fresh e7@--> snap["📸 export_snapshot"]
+        find["find_new_files"] e3@--> validate{{"validate<br/>schema, rules,<br/>quality.py score"}}
+        validate e4@-->|"pass"| loadraw["load_raw<br/>idempotent per file"]
+        loadraw e5@--> dbt["dbt_build<br/>models + tests"]
+        dbt e6@--> fresh["⏱ source_freshness"]
+        fresh e7@--> snap["export_snapshot"]
     end
     landing e8@--> find
-    validate -- "❌ fails" --> quarantine[("🚫 quarantine/")]
-    validate -- "❌ fails" --> alert["🚨 Alert<br/>Discord / Slack webhook<br/>or alerts.log"]
-    dbt -- "❌ test fails" --> alert
-    subgraph duck["🦆 DUCKDB WAREHOUSE"]
+    validate -- "fails" --> quarantine[("quarantine/")]
+    validate -- "fails" --> alert["Alert<br/>Discord / Slack webhook<br/>or alerts.log"]
+    dbt -- "test fails" --> alert
+    subgraph duck["DUCKDB WAREHOUSE"]
         direction TB
-        raw["🥉 raw<br/>sales_lines, online_retail_lines,<br/>load_audit, pipeline_runs, seeds"] e9@--> stg["🥈 staging<br/>stg_sales_lines, stg_online_retail_lines"]
-        stg e10@--> star["🥇 marts: star schemas<br/>fct_sales + dim_store, dim_product, dim_date<br/>fct_online_sales + dim_customer, dim_date"]
-        star e11@--> rep["📊 marts: reporting<br/>mart_store_daily, mart_online_daily, ..."]
+        raw["raw<br/>sales_lines, online_retail_lines,<br/>load_audit, pipeline_runs, seeds"] e9@--> stg["staging<br/>stg_sales_lines, stg_online_retail_lines"]
+        stg e10@--> star["marts: star schemas<br/>fct_sales + dim_store, dim_product, dim_date<br/>fct_online_sales + dim_customer, dim_date"]
+        star e11@--> rep["marts: reporting<br/>mart_store_daily, mart_online_daily, ..."]
     end
     loadraw e12@--> raw
     dbt e13@--> stg
-    rep e14@--> page(["🌐 Flask /warehouse page<br/>local: live DuckDB"])
-    snap e15@--> snapshot[("🗂️ warehouse/snapshot/<br/>committed CSVs")]
+    rep e14@--> page(["Flask /warehouse page<br/>local: live DuckDB"])
+    snap e15@--> snapshot[("warehouse/snapshot/<br/>committed CSVs")]
 
     e1@{ animate: true }
     e2@{ animate: true }
@@ -621,7 +621,7 @@ erDiagram
     fct_sales }o--|| dim_date : "date_key"
     fct_sales }o--|| dim_store : "store_key"
     fct_sales }o--|| dim_product : "product_key"
-    fct_sales["⭐ fct_sales"] {
+    fct_sales["fct_sales"] {
         varchar sales_line_id PK "order_id + line number"
         varchar order_id
         int date_key FK
@@ -638,7 +638,7 @@ erDiagram
         decimal cost_amount
         decimal profit_amount
     }
-    dim_date["📅 dim_date"] {
+    dim_date["dim_date"] {
         int date_key PK "YYYYMMDD"
         date date_day
         int year
@@ -648,7 +648,7 @@ erDiagram
         varchar day_name
         boolean is_weekend
     }
-    dim_store["🏪 dim_store"] {
+    dim_store["dim_store"] {
         int store_key PK
         varchar store_id
         varchar store_name
@@ -657,7 +657,7 @@ erDiagram
         date opened_on
         int size_sqm
     }
-    dim_product["🛒 dim_product"] {
+    dim_product["dim_product"] {
         int product_key PK
         varchar sku
         varchar product_name
